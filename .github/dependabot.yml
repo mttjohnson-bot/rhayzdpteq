@@ -2,14 +2,15 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: "/"
-    # Monthly, not weekly. Only `three` ships to browsers; every other package
-    # is build, test or lint tooling, and weekly bumps to it changed nothing
-    # players load while costing a review and a redeploy each time. The
-    # schedule belongs to the update entry, not to a group, so `three` moves
-    # to monthly along with the tooling. Urgent
-    # fixes for `three` do not wait for it: the Security workflow's weekly
+    # npm version updates are switched off (open-pull-requests-limit: 0) while
+    # the project is in maintenance. Only `three` ships to browsers; the rest is
+    # build, test and lint tooling that nobody uses between bursts of work.
+    # Advisories in `three` are caught without Dependabot: the weekly Security
     # audit of shipped dependencies goes red, and Audit Fix proposes the fix.
-    # When development resumes, refresh the tooling as part of that work.
+    # When development resumes, the agent refreshes the tooling first (see
+    # "Dependency refresh before development" in CLAUDE.md). To turn version
+    # updates back on, set the limit to 5; the groups and ignore rules below
+    # still apply. `schedule` is required even while the limit is 0.
     schedule:
       interval: monthly
     # No `cooldown` is set here, but Dependabot still applies a 3-day minimum
@@ -20,7 +21,7 @@ updates:
     # 2026-09-24 run. This is intended supply-chain protection, not a fault.
     target-branch: main
     labels: ["dependencies"]
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     ignore:
       # TypeScript 7 is blocked by typescript-eslint, which still declares
       # peerDependencies.typescript ">=4.8.4 <6.1.0" as of 8.70.1. Installing
@@ -114,7 +115,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: "/"
-    # Monthly for the same reason as npm: these only change CI, never the site.
+    # Still on, unlike npm: the deploy and the weekly audit run on these actions,
+    # and an action version that GitHub retires would break both. Monthly, since
+    # they only change CI, never the site.
     schedule:
       interval: monthly
     labels: ["dependencies", "github-actions"]

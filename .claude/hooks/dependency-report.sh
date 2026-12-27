@@ -2,10 +2,9 @@
 # Dependency health report, run by session-start.sh. What a SessionStart hook
 # prints to stdout is added to the agent's context, so this is how an agent
 # starting work learns that the dependencies need a refresh first. The CI
-# gates only fail on shipped dependencies, or on critical advisories in the
-# build and test tooling, and Dependabot only runs monthly. After a quiet
-# period the tooling can be behind, or carry known advisories that CI lets
-# through.
+# gates only fail on shipped dependencies, and Dependabot npm updates are off,
+# so this report is the only thing that flags the build and test tooling. After
+# a quiet period it can be behind, or carry known advisories of any severity.
 #
 # Read-only and best-effort: it audits the lockfile without installing
 # anything, and it never fails the session. Any error just skips the report.
@@ -16,7 +15,7 @@ set -uo pipefail
 cd "${1:-.}" || exit 0
 [ -f package-lock.json ] || exit 0
 
-# Matches Dependabot's monthly cadence, with slack for a skipped month.
+# Long enough to stay quiet during active work, short enough to catch a lull.
 STALE_DAYS=45
 
 audit_json=$(timeout 60 npx -y npm@11 audit --json --package-lock-only 2>/dev/null) || true

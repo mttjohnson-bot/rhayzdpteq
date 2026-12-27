@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file, grouped by the date they were made.
 
+## 2026-12-27
+
+Only what players load can raise a security alert now. The project is in maintenance, so build and test tooling waits for the refresh that comes before new development.
+
+- **Tooling advisories no longer fail Security** — The weekly run had been red since 2026-12-07 over critical `cross-spawn` and `vite` advisories, both build and lint tooling, while the audit of shipped dependencies was clean. The full-tree audit is still listed in the run summary.
+- **Any advisory in a shipped dependency now fails Security** — It used to need high severity or above. `three` is the only shipped dependency, so this adds little noise.
+- **Dependabot npm version updates are off** — `open-pull-requests-limit` is 0. Fixes for advisories in `three` still come through the weekly Security audit and Audit Fix. GitHub Actions updates stay on monthly, because the deploy and the audits depend on them.
+- **Tooling is refreshed when development resumes** — The session-start dependency report is unchanged and still asks for a refresh before development work. `CLAUDE.md` now records that tooling is left alone until then.
+
 ## 2026-11-10
 
 Turn the Security check green again and stop the Audit Fix workflow raising a weekly false alarm. Later the same day, the dependency checks were rescoped so that only what ships to browsers can turn CI red, Dependabot moved to a monthly schedule, and each session now reports when the tooling is due for a refresh.

@@ -2011,3 +2011,22 @@ Read both failing jobs' logs, check whether the open Dependabot PRs fix the same
 
   The full hook with `CLAUDE_CODE_REMOTE=true` printed the report on stdout and took 2 seconds.
 - **Design note.** The reminder tells the agent to do the refresh only for development work. For a question or a docs change, the agent tells the user instead, so a report never derails an unrelated task.
+
+## 2026-12-27 — Alert only on what players load
+
+### Prompt
+> Let's go check on some recent security failures and see what needs to be updated.
+
+> I really only care about issues that would impact what the player is going to load. […] when changes need to be introduced, that seems like the more correct time to update the dev dependencies, then introduce code changes. […] What can we do to ignore the dev tool issues, but still watch for player runtime issues.
+
+### Plan
+Finish the split started on 2026-11-10: gate only on `npm audit --omit=dev`, stop Dependabot npm version updates, and leave the tooling refresh to the session-start report.
+
+### Outcome
+- Security had failed on `main` on 2026-12-07, 12-15 and 12-21, and on Dependabot PRs #242, #243 and #244, over critical `cross-spawn` (and later `vite`) advisories. The shipped audit was clean every time.
+- `security.yml` fails on any shipped advisory and only reports tooling. `dependabot.yml` sets the npm PR limit to 0. The docs match. See `CHANGELOG.md`.
+- **Verified:** the new gate passes on the current lockfile, where the full tree has 2 critical advisories, and fails on a scratch project with `three` 0.124.0. Every bare import in `src/` is `three`.
+
+### Notes
+- No dependencies were updated, on purpose. The next development session should start with the refresh. A dry run of `npm audit fix` cleared all 12 findings in range.
+- **Open risk:** GitHub disables scheduled workflows in public repositories after 60 days without repository activity, which would silently stop the weekly audit. Dependabot alerts, currently disabled in the repository settings, do not depend on a schedule. That is a settings change for the owner.

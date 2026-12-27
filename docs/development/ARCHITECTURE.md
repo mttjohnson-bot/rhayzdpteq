@@ -239,7 +239,7 @@ Push/PR
   ├── lint + typecheck (parallel)
   │     └── unit-test + bundle-size (after both pass)
   │           └── e2e-functional + e2e-visual (after unit tests pass)
-  └── security (independent: npm audit of shipped deps + critical-only tooling audit, CodeQL)
+  └── security (independent: npm audit of shipped deps, CodeQL)
 
 Merge to main
   └── Build + Deploy to GitHub Pages
@@ -249,7 +249,7 @@ Weekly schedule (Monday)
   └── 08:00 UTC  security   (npm audit + CodeQL)
 
 Monthly (1st of the month)
-  └── Dependabot version updates (npm + GitHub Actions)
+  └── Dependabot version updates (GitHub Actions only; npm is off during maintenance)
 ```
 
 All required jobs must pass before PR merge. Visual regression is non-blocking.
@@ -260,17 +260,21 @@ What reaches browsers is the bundled app code plus its production dependencies, 
 today is only `three`. Everything else in `package.json` is build, test or lint tooling.
 `security.yml` gates on that split:
 
-- **Shipped dependencies:** `npm audit --omit=dev --audit-level=high` fails the check.
-- **Build and test tooling:** a full-tree `npm audit --audit-level=critical` fails the check.
-  Lower severities only go to the run summary. The tooling runs in CI, where some jobs hold
-  write tokens, so a critical advisory still matters there.
+- **Shipped dependencies:** `npm audit --omit=dev` fails the check on any advisory.
+- **Build and test tooling:** a full-tree `npm audit` goes to the run summary and never fails
+  the check. The project is in maintenance and nobody uses the tooling between bursts of
+  development. It does still build the site in CI, but from a pinned lockfile via `npm ci`.
+
+The split relies on everything `src/` imports being listed in `dependencies`.
 
 Until 2026-11-10 the gate audited the whole tree at `high`. Every vulnerability it caught
 came from a *transitive* dev package (postcss, brace-expansion, nanoid, undici). On both
 occasions where it was checked (2026-10-10 and 2026-11-10), `npm audit --omit=dev` was clean,
-so nothing at risk could reach players. Dependabot
-version updates are monthly for the same reason. To stop the tooling drifting unnoticed,
-the web-session SessionStart hook runs `.claude/hooks/dependency-report.sh`. It asks for a
+so nothing at risk could reach players. A critical-only tooling gate replaced it, and that
+was dropped on 2026-12-27 after `cross-spawn` and `vite` advisories turned it red for three
+weeks with the shipped audit clean. Dependabot npm version updates were switched off at the
+same time. The tooling is instead refreshed when development resumes: the web-session
+SessionStart hook runs `.claude/hooks/dependency-report.sh`, which asks for a
 refresh when the full-tree audit shows a high or critical advisory, or when the lockfile
 has not changed in 45 days. The procedure is "Dependency refresh before development" in
 `CLAUDE.md`.
