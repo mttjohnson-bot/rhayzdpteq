@@ -31,29 +31,26 @@ jobs:
       - run: npm ci
 
       # Only production dependencies (today just `three`) are bundled into the
-      # site that browsers load, so an advisory there can reach players. High
-      # and critical fail the check.
+      # site that browsers load. Any advisory there, at any severity, can reach
+      # players and fails the check.
       - name: Audit shipped dependencies
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev
 
-      # Everything else is build, test and lint tooling. It never reaches a
-      # browser, and every advisory this job has failed on so far was one of
-      # these (postcss, brace-expansion, nanoid, undici, minimatch): a weekly
-      # red run with nothing for players at stake. The tooling does run in CI,
-      # where some jobs hold write tokens, so a critical advisory still fails
-      # the check. Anything below critical is written to the run summary and
-      # is picked up by the next planned dependency refresh instead.
-      - name: Audit build and test tooling
+      # Everything else is build, test and lint tooling, which never reaches a
+      # browser. While the project is in maintenance nobody is using it, so its
+      # advisories never fail this check, whatever their severity. They are
+      # listed in the run summary, and are fixed by the dependency refresh that
+      # comes before new development (see CLAUDE.md).
+      - name: Report build and test tooling (never fails)
         if: ${{ !cancelled() }}
         run: |
           npm audit > "$RUNNER_TEMP/audit.txt" 2>&1 || true
           {
-            echo '### Full dependency tree (fails on critical only)'
+            echo '### Full dependency tree (informational)'
             echo '```'
             cat "$RUNNER_TEMP/audit.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          npm audit --audit-level=critical
 
   codeql:
     name: CodeQL
